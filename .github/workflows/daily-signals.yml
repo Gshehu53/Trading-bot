@@ -1,0 +1,33 @@
+name: Daily stock signals
+
+on:
+  schedule:
+    - cron: "37 21 * * 1-5"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Run signals and send email
+        run: python daily_alert.py
+        env:
+          NGNMARKET_API_KEY: ${{ secrets.NGNMARKET_API_KEY }}
+          EMAIL_USER: ${{ secrets.EMAIL_USER }}
+          EMAIL_APP_PASSWORD: ${{ secrets.EMAIL_APP_PASSWORD }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          DASHBOARD_URL: ${{ secrets.DASHBOARD_URL }}
+      - name: Save NGX prices
+        run: |
+          git config user.name "signal-bot"
+          git config user.email "signal-bot@users.noreply.github.com"
+          git add data/ || true
+          git diff --cached --quiet || (git commit -m "NGX prices $(date +%F)" && git push)
