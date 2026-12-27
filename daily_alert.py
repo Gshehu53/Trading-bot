@@ -128,15 +128,16 @@ def send_telegram(msg: str, attachment: str | None):
 
 
 def send_email(msg: str, attachment: str | None):
-    user, pwd, to = (os.getenv("EMAIL_USER"), os.getenv("EMAIL_APP_PASSWORD"),
-                     os.getenv("EMAIL_TO"))
+    user = (os.getenv("EMAIL_USER") or "").strip()
+    pwd = (os.getenv("EMAIL_APP_PASSWORD") or "").replace(" ", "").strip()
+    to = (os.getenv("EMAIL_TO") or "").strip()
     if not (user and pwd and to):
         return "Email: skipped (EMAIL_USER / EMAIL_APP_PASSWORD / EMAIL_TO not set)"
     m = EmailMessage()
     m["Subject"] = f"Daily stock signals — {datetime.now():%d %b %Y}"
     m["From"], m["To"] = user, to
     body = "\n".join(l for l in msg.split("\n") if "Full details in the attached dashboard" not in l).rstrip()
-    url = os.getenv("DASHBOARD_URL")
+    url = (os.getenv("DASHBOARD_URL") or "").strip()
     if url:
         body += f'\n\n<a href="{html.escape(url)}">Open my live dashboard</a>'
     m.set_content(plain_text(body))
@@ -146,11 +147,27 @@ def send_email(msg: str, attachment: str | None):
             m.add_attachment(f.read(), maintype="text", subtype="html",
                              filename=f"dashboard_{datetime.now():%Y-%m-%d}.html")
     host = os.getenv("SMTP_HOST", "smtp.gmail.com")
-    port = int(os.getenv("SMTP_PORT", "465"))
-    with smtplib.SMTP_SSL(host, port, timeout=60) as s:
-        s.login(user, pwd)
-        s.send_message(m)
-    return "Email: sent"
+    errors = []
+    # Gmail offers two ways in: SSL on port 465, or STARTTLS on port 587. Try both.
+    for method, port in (("ssl", 465), ("starttls", 587)):
+        try:
+            if method == "ssl":
+                with smtplib.SMTP_SSL(host, port, timeout=60) as s:
+                    s.login(user, pwd)
+                    s.send_message(m)
+            else:
+                with smtplib.SMTP(host, port, timeout=60) as s:
+                    s.ehlo(); s.starttls(); s.ehlo()
+                    s.login(user, pwd)
+                    s.send_message(m)
+            return f"Email: sent (port {port})"
+        except smtplib.SMTPAuthenticationError as e:
+            raise RuntimeError("Gmail rejected the sign-in: check that EMAIL_USER is the Gmail "
+                               "address the app password was made in, and that the app password "
+                               f"is current ({e.smtp_code})")
+        except Exception as e:
+            errors.append(f"port {port}: {e}")
+    raise RuntimeError("could not connect to Gmail - " + "; ".join(errors))
 
 
 ICLOUD = os.path.expanduser("~/Library/Mobile Documents/com~apple~CloudDocs")
