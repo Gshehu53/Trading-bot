@@ -29,5 +29,6 @@
   ],
   "ngx_min_avg_volume": 100000,
   "ngx_history_source": "snapshot",
-  "top_n": 5
+  "top_n": 5,
+  "ntfy_topic": "garba-signals-ykms1pypcptu3c"
 }

@@ -127,6 +127,27 @@ def send_telegram(msg: str, attachment: str | None):
     return "Telegram: sent"
 
 
+def send_ntfy(msg: str, attachment: str | None, topic: str | None = None):
+    """Push notification to the ntfy app on your phone (https://ntfy.sh)."""
+    topic = (os.getenv("NTFY_TOPIC") or topic or "").strip()
+    if not topic:
+        return "ntfy: skipped (no ntfy_topic in config.json)"
+    text = plain_text(msg)
+    lines = text.split("\n")
+    title = re.sub(r"[^\x20-\x7E]", "", lines[0].replace("—", "-")).strip(" -")
+    title = re.sub(r"\s+", " ", title) or "Daily stock signals"
+    body = "\n".join(lines[1:]).strip()
+    headers = {"Title": title, "Tags": "chart_with_upwards_trend", "Priority": "default"}
+    url = (os.getenv("DASHBOARD_URL") or "").strip()
+    if url:
+        headers["Click"] = url
+        headers["Actions"] = f"view, Open dashboard, {url}"
+    r = requests.post(f"https://ntfy.sh/{topic}", data=body.encode("utf-8"),
+                      headers=headers, timeout=30)
+    r.raise_for_status()
+    return "ntfy: sent"
+
+
 def send_email(msg: str, attachment: str | None):
     user = (os.getenv("EMAIL_USER") or "").strip()
     pwd = (os.getenv("EMAIL_APP_PASSWORD") or "").replace(" ", "").strip()
@@ -274,11 +295,13 @@ def main():
     except Exception as e:
         print(f"iCloud copy failed: {e}", file=sys.stderr)
     if not a.no_send:
-        for fn in (send_imessage, send_telegram, send_email):
+        for fn in (send_imessage, send_telegram, send_email,
+                   lambda m, p: send_ntfy(m, p, cfg.get("ntfy_topic"))):
             try:
                 print(fn(msg, path))
             except Exception as e:
-                print(f"{fn.__name__} failed: {e}", file=sys.stderr)
+                name = "send_ntfy" if fn.__name__ == "<lambda>" else fn.__name__
+                print(f"{name} failed: {e}", file=sys.stderr)
 
 
 if __name__ == "__main__":
