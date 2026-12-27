@@ -25,10 +25,17 @@
   "ngx_watchlist": [
     "DANGREF",
     "MTNN",
-    "ARADEL"
+    "ARADEL",
+    "ZENITHBANK"
   ],
   "ngx_min_avg_volume": 100000,
   "ngx_history_source": "snapshot",
   "top_n": 5,
-  "ntfy_topic": "garba-signals-ykms1pypcptu3c"
+  "ntfy_topic": "garba-signals-ykms1pypcptu3c",
+  "risk": {
+    "max_position_pct": 25,
+    "default_stop_pct": 15,
+    "near_stop_pct": 3,
+    "stop_peak_days": 63
+  }
 }

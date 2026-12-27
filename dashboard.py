@@ -149,7 +149,7 @@ SCREEN_HEAD = ("<tr><th>Stock</th><th>Signal</th><th class='num'>RSI</th>"
 
 def build_html(hold: pd.DataFrame, totals: dict, screen: pd.DataFrame,
                too_short: list, top_n: int = 5, active_bull: pd.DataFrame | None = None,
-               ext: tuple | None = None) -> str:
+               ext: tuple | None = None, extra_html: str = "") -> str:
     from screener import top
     now = datetime.now().strftime("%a %d %b %Y, %H:%M")
 
@@ -298,6 +298,8 @@ footer{{margin:30px 0 10px;font-size:12px;color:var(--ink2)}}
 {tiles}
 <div class="card"><h4 style="margin-top:0">Share of portfolio</h4>{bars or '<p class="muted">No holdings.</p>'}</div>
 <div class="holds">{hrows or '<p class="muted">No holdings.</p>'}</div>
+
+{extra_html}
 
 {ext_html}
 

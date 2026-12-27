@@ -32,6 +32,7 @@ import requests
 
 import data_sources as ds
 import extended_hours as eh
+import extras
 from dashboard import build_html, load_portfolio, value_portfolio, write_dashboard
 from screener import load_config, most_traded_bullish, run_screener, top
 
@@ -58,7 +59,7 @@ def demo_data(cfg, port):
 
 # --------------------------------------------------------- message ------
 
-def build_message(hold, totals, screen, top_n, ext=None) -> str:
+def build_message(hold, totals, screen, top_n, ext=None, extra_lines=None) -> str:
     e = html.escape
     lines = [f"<b>📊 Daily signals — {datetime.now():%a %d %b %Y}</b>"]
     if totals:
@@ -102,6 +103,7 @@ def build_message(hold, totals, screen, top_n, ext=None) -> str:
                     lines.append("BUY: " + ", ".join(f"{e(x)} ({y:+d})" for x, y in zip(b.symbol, b.score)))
                 if len(s):
                     lines.append("SELL: " + ", ".join(f"{e(x)} ({y:+d})" for x, y in zip(s.symbol, s.score)))
+    lines += extra_lines or []
     lines.append("\n<i>Full details in the attached dashboard. Educational tool only — not financial advice.</i>")
     msg = "\n".join(lines)
     return msg if len(msg) < 4000 else msg[:3990] + "…"
@@ -285,9 +287,19 @@ def main():
             ext = eh.portfolio_extended(port, eh.intraday_bars(us_held), fx)
         except Exception as e:
             print(f"Extended-hours prices unavailable: {e}")
+    try:
+        ex = extras.build_extras(cfg, port, hold, ngx, us, screen)
+    except Exception as e:
+        print(f"Extras unavailable: {e}")
+        ex = {"html": "", "lines": []}
+    if not a.demo:
+        try:
+            extras.log_signals(screen, hold)
+        except Exception as e:
+            print(f"Signal log failed: {e}")
     path = write_dashboard(build_html(hold, totals, screen, short, cfg.get("top_n", 5),
-                                      active_bull, ext))
-    msg = build_message(hold, totals, screen, cfg.get("top_n", 5), ext)
+                                      active_bull, ext, ex["html"]))
+    msg = build_message(hold, totals, screen, cfg.get("top_n", 5), ext, ex["lines"])
     print(f"Dashboard: {path}\n\n{msg}\n")
 
     try:

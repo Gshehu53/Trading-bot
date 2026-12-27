@@ -14,6 +14,7 @@ st.set_page_config(page_title="My portfolio & signals", page_icon="📈", layout
 
 import data_sources as ds
 import extended_hours as eh
+import extras
 from dashboard import build_html, load_portfolio, value_portfolio
 from screener import load_config, most_traded_bullish, run_screener
 
@@ -61,9 +62,32 @@ def build_page() -> tuple[str, pd.Timestamp]:
         ext = eh.portfolio_extended(port, eh.intraday_bars(us_held), fx)
     except Exception:
         ext = None
-    page = build_html(hold, totals, screen, short, cfg.get("top_n", 5), active_bull, ext)
+    try:
+        ex = extras.build_extras(cfg, port, hold, ngx, us, screen)["html"]
+    except Exception:
+        ex = ""
+    page = build_html(hold, totals, screen, short, cfg.get("top_n", 5), active_bull, ext, ex)
     return page, pd.Timestamp.now(tz=LAGOS)
 
+
+with st.expander("🧮 Position-size calculator — how many shares to buy?"):
+    st.caption("Decide how much you're willing to lose if the trade goes wrong, "
+               "and where you'd sell. This tells you how many shares keep the loss within that amount.")
+    c1, c2 = st.columns(2)
+    cur = c1.radio("Market", ["NGX (₦)", "NASDAQ ($)"], horizontal=True)
+    sym = "₦" if cur.startswith("NGX") else "$"
+    risk_amt = c2.number_input(f"Most you're willing to lose ({sym})", min_value=0.0,
+                               value=20000.0 if sym == "₦" else 50.0, step=1000.0 if sym == "₦" else 10.0)
+    c3, c4 = st.columns(2)
+    entry = c3.number_input(f"Buy price ({sym})", min_value=0.0, value=700.0 if sym == "₦" else 150.0)
+    stop_pct = c4.number_input("Stop-loss (% below buy price)", min_value=1.0, max_value=90.0, value=10.0, step=1.0)
+    stop_price = entry * (1 - stop_pct / 100)
+    per_share = entry - stop_price
+    if per_share > 0:
+        shares = int(risk_amt // per_share)
+        st.markdown(f"**Buy at most {shares:,} shares** (costs {sym}{shares * entry:,.0f}). "
+                    f"If it falls to your stop at {sym}{stop_price:,.2f}, you'd lose about "
+                    f"{sym}{shares * per_share:,.0f}.")
 
 left, right = st.columns([5, 1])
 if right.button("🔄 Refresh", use_container_width=True):
