@@ -1,0 +1,33 @@
+{
+  "nasdaq_watchlist": [
+    "AAPL",
+    "GOOGL",
+    "NVDA",
+    "MSFT",
+    "AMZN",
+    "SPCX",
+    "ANT",
+    "TSLA",
+    "META",
+    "AVGO",
+    "VOO",
+    "IVV",
+    "SPY",
+    "VTI",
+    "QQQ",
+    "VEA",
+    "VUG",
+    "VTV",
+    "SPYM",
+    "VGT"
+  ],
+  "ngx_universe": "watchlist",
+  "ngx_watchlist": [
+    "DANGREF",
+    "MTNN",
+    "ARADEL"
+  ],
+  "ngx_min_avg_volume": 100000,
+  "ngx_history_source": "snapshot",
+  "top_n": 5
+}
