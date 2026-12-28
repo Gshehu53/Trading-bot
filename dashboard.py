@@ -255,10 +255,8 @@ Lagos times (winter): after-hours 10pm–2am, overnight 3am–10am, pre-market 1
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Portfolio & signals · {now}</title>
 <style>
-:root{{--page:#f9f9f9;--surface:#fff;--ink:#191919;--ink2:#666;--grid:#e6e6e6;
-  --bar:#257de0;--up:#006c10;--down:#c62828;--buy:#0aac23;--sell:#dc3c3d;--hold:#8a8a8a}}
-@media (prefers-color-scheme:dark){{:root{{--page:#0b0b0b;--surface:#191919;--ink:#efefef;
-  --ink2:#9c9c9c;--grid:#2e2e2e;--bar:#338ced;--up:#0aac23;--down:#eb6263;--hold:#6b6b6b}}}}
+:root{{--page:#0e1117;--surface:#1a1d24;--ink:#efefef;--ink2:#9c9c9c;--grid:#2e3138;--bar:#338ced;--up:#2fbf4a;--down:#eb6263;--buy:#0aac23;--sell:#dc3c3d;--hold:#5f6368}}
+html{{color-scheme:dark}}
 *{{box-sizing:border-box}}
 body{{margin:0;background:var(--page);color:var(--ink);font:15px/1.45 Arial,Helvetica,sans-serif}}
 main{{max-width:1100px;margin:0 auto;padding:16px}}
