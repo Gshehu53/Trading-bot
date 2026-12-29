@@ -25,6 +25,7 @@ jobs:
           EMAIL_APP_PASSWORD: ${{ secrets.EMAIL_APP_PASSWORD }}
           EMAIL_TO: ${{ secrets.EMAIL_TO }}
           DASHBOARD_URL: ${{ secrets.DASHBOARD_URL }}
+          MONEY_TOKEN: ${{ secrets.MONEY_TOKEN }}
       - name: Save NGX prices
         run: |
           git config user.name "signal-bot"
