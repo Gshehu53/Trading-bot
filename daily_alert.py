@@ -11,6 +11,7 @@ Settings come from environment variables (GitHub "Secrets" when scheduled):
     TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
     EMAIL_USER, EMAIL_APP_PASSWORD, EMAIL_TO   (optional; Gmail app password)
     IMESSAGE_TO                         (Mac only) phone number or Apple ID email
+    MONEY_TOKEN                         (optional) shows what Money bot says is ready to invest
     SMTP_HOST (default smtp.gmail.com), SMTP_PORT (default 465)
 Educational tool only - not financial advice.
 """
@@ -33,6 +34,7 @@ import requests
 import data_sources as ds
 import extended_hours as eh
 import extras
+import money_bot
 from dashboard import build_html, load_portfolio, value_portfolio, write_dashboard
 from screener import load_config, most_traded_bullish, run_screener, top
 
@@ -297,9 +299,17 @@ def main():
             extras.log_signals(screen, hold)
         except Exception as e:
             print(f"Signal log failed: {e}")
+    cash_lines = []
+    try:
+        if not a.demo and os.getenv("MONEY_TOKEN"):
+            money_bot.save_cash(money_bot.read_cash(os.getenv("MONEY_TOKEN")))
+            print("Money bot: read")
+        cash_lines = money_bot.alert_lines(money_bot.read_cash(os.getenv("MONEY_TOKEN")))
+    except Exception as e:
+        print(f"Money bot could not be read: {type(e).__name__}")
     path = write_dashboard(build_html(hold, totals, screen, short, cfg.get("top_n", 5),
                                       active_bull, ext, ex["html"]))
-    msg = build_message(hold, totals, screen, cfg.get("top_n", 5), ext, ex["lines"])
+    msg = build_message(hold, totals, screen, cfg.get("top_n", 5), ext, cash_lines + list(ex["lines"]))
     print(f"Dashboard: {path}\n\n{msg}\n")
 
     try:

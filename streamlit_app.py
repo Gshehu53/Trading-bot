@@ -15,6 +15,7 @@ st.set_page_config(page_title="My portfolio & signals", page_icon="📈", layout
 import data_sources as ds
 import extended_hours as eh
 import extras
+import money_bot
 from dashboard import build_html, load_portfolio, value_portfolio
 from screener import load_config, most_traded_bullish, run_screener
 
@@ -70,6 +71,25 @@ def build_page() -> tuple[str, pd.Timestamp]:
     return page, pd.Timestamp.now(tz=LAGOS)
 
 
+@st.cache_data(ttl=60, show_spinner=False)
+def ready_cash(_token: str | None) -> dict | None:
+    return money_bot.read_cash(_token)
+
+
+cash = None
+try:
+    cash = ready_cash(_secret("MONEY_TOKEN"))
+    if cash and cash["old"]:
+        st.info("💰 Money bot has started a new month. Open Money bot once to refresh what is ready to invest.")
+        cash = None
+    elif cash:
+        with st.container(border=True):
+            st.metric("💰 Ready to invest, from Money bot", f"₦{cash['total']:,.0f}")
+            st.caption(" · ".join(money_bot.details(cash) or ["Everything received so far is spent or set aside"])
+                       + f" · updated {pd.Timestamp(cash['updated']):%a %d %b, %I:%M %p}")
+except Exception:
+    st.warning("💰 Money bot could not be read. If you added MONEY_TOKEN to Secrets, check that it is right and has not expired.")
+
 with st.expander("🧮 Position-size calculator — how many shares to buy?"):
     st.caption("Decide how much you're willing to lose if the trade goes wrong, "
                "and where you'd sell. This tells you how many shares keep the loss within that amount.")
@@ -88,6 +108,9 @@ with st.expander("🧮 Position-size calculator — how many shares to buy?"):
         st.markdown(f"**Buy at most {shares:,} shares** (costs {sym}{shares * entry:,.0f}). "
                     f"If it falls to your stop at {sym}{stop_price:,.2f}, you'd lose about "
                     f"{sym}{shares * per_share:,.0f}.")
+        if cash and sym == "₦" and entry > 0 and shares * entry > cash["total"]:
+            st.markdown(f"That is more than you have ready. ₦{cash['total']:,.0f} covers "
+                        f"**{int(cash['total'] // entry):,} shares** at this price.")
 
 left, right = st.columns([5, 1])
 if right.button("🔄 Refresh", use_container_width=True):
